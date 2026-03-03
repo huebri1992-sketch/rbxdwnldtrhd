@@ -29,10 +29,18 @@ def download_api():
         if not clothing:
             return jsonify({"error": "Please provide clothing id or url in field 'clothing'"}), 400
 
+        # Check for Roblox cookie
+        roblox_cookie = os.environ.get("ROBLOX_COOKIE")
+        if not roblox_cookie:
+            return jsonify({"error": "Authentication required: Roblox cookie missing. Set ROBLOX_COOKIE env variable with your .ROBLOSECURITY value."}), 401
+
         # Run the asynchronous processing synchronously for this endpoint
         downloader = RobloxAssetDownloader()
         try:
             asyncio.run(downloader.process_asset(clothing))
+        except ValueError as ve:
+            logging.exception("ValueError processing asset")
+            return jsonify({"error": str(ve)}), 403
         except Exception:
             logging.exception("Error processing asset")
             return jsonify({"error": "Error processing asset"}), 500
